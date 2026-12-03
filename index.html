@@ -1302,6 +1302,31 @@ body.focus .view { padding-top: 64px; }
 .crm-filters select,.crm-filters input{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;background:var(--bg);color:var(--text)}
 .deal-prob{height:6px;background:var(--hover);border-radius:3px;overflow:hidden;margin-top:6px}
 .deal-prob>i{display:block;height:100%;background:var(--accent);border-radius:3px}
+
+/* Leads */
+.lead-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:start}
+.lead-col{background:var(--surface-2);border-radius:var(--r);padding:10px;min-height:120px}
+.lead-col h4{margin:2px 4px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-2);display:flex;justify-content:space-between;align-items:center}
+.lead-col h4 .cnt{background:var(--surface);border:1px solid var(--line);padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;color:var(--text-3)}
+.lead-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;transition:var(--ease);position:relative}
+.lead-card:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.lead-card .lt{font-weight:650;font-size:13.5px;letter-spacing:-0.01em}
+.lead-card .lm{font-size:12px;color:var(--text-2);margin-top:3px}
+.lead-card .lx{font-size:11.5px;color:var(--text-3);margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lead-temp{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;margin-right:4px}
+.lead-temp.hot{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.2)}
+.lead-temp.warm{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.2)}
+.lead-temp.cold{background:#94a3b8}
+.lead-score{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:2px 7px;border-radius:6px}
+.lead-src{font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3);background:var(--hover);padding:2px 6px;border-radius:5px}
+.inquiry-banner{background:linear-gradient(135deg,var(--accent-soft),transparent);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.inquiry-banner strong{font-size:14px}
+.inquiry-banner p{font-size:12.5px;color:var(--text-2);margin:2px 0 0;max-width:420px}
+.funnel-row{display:flex;align-items:flex-end;gap:6px;height:100px;margin:12px 0 4px}
+.funnel-bar{flex:1;background:var(--accent-grad);border-radius:6px 6px 0 0;min-height:8px;position:relative;opacity:.85}
+.funnel-bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10px;font-weight:700;color:var(--text-2);white-space:nowrap;margin-bottom:4px}
+.funnel-labels{display:flex;gap:6px;font-size:10px;color:var(--text-3);text-align:center}
+.funnel-labels span{flex:1}
 .crm-empty{text-align:center;padding:40px 16px;color:var(--text-3);font-size:13px}
 .crm-empty strong{display:block;color:var(--text-2);margin-bottom:6px}
 .crm-form-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
@@ -2848,6 +2873,9 @@ body.focus .view { padding-top: 64px; }
   const CAN = Object.keys(PROV_D);
   const HST = ['NB','NL','NS','ON','PE'];
   const DEAL_STAGES = [['lead','Lead'],['qualified','Qualified'],['proposal','Proposal'],['negotiation','Negotiation'],['won','Won'],['lost','Lost']];
+  const LEAD_STATUSES = [['new','New'],['contacted','Contacted'],['qualified','Qualified'],['nurture','Nurture'],['converted','Converted'],['lost','Lost']];
+  const LEAD_SOURCES = ['Website','Referral','Instagram','LinkedIn','Cold outreach','Event','Partner','Other'];
+  const LEAD_TEMPS = [['hot','Hot'],['warm','Warm'],['cold','Cold']];
   const ACT_TYPES = [['note','Note'],['call','Call'],['email','Email'],['meeting','Meeting'],['task','Task']];
 
   function P(k) { return PROV[k] || [k || '?', 0, 0, '', '', false]; }
@@ -2900,7 +2928,7 @@ body.focus .view { padding-top: 64px; }
         { id: 't2', name: 'Follow-up', subject: 'Quick follow-up', body: 'Hi {{name}},\n\nJust checking in on our conversation. Happy to answer any questions.\n\nBest,\n{{biz}}' },
         { id: 't3', name: 'Proposal sent', subject: 'Your proposal', body: 'Hi {{name}},\n\nPlease find your proposal attached. Let me know if you have questions.\n\nBest,\n{{biz}}' }
       ],
-      automations: [], customFields: [], segments: [], clients: [], projects: [], hook: '', home: 'BC', cur: 'CAD', services: [],
+      automations: [], customFields: [], segments: [], clients: [], projects: [], leads: [], hook: '', home: 'BC', cur: 'CAD', services: [],
       biz: { name: '', email: '', gst: '', pst: '', link: '' }
     }, r || {});
     if (r.jur && Object.keys(r.jur).length) PROV = r.jur;
@@ -2962,16 +2990,25 @@ body.focus .view { padding-top: 64px; }
 
     if (!Array.isArray(r.projects)) r.projects = [];
     if (!Array.isArray(r.services)) r.services = [];
+    if (!Array.isArray(r.leads)) r.leads = [];
+    if (!r.leads.length && r.deals && r.deals.length) {
+      r.leads = [
+        { id: 'ld_demo1', name: 'Maya Torres', email: 'maya@brightco.example', phone: '555-0142', company: 'Bright Co', title: 'Marketing Lead', status: 'new', source: 'Website', temp: 'hot', score: 78, budget: 12000, projectType: 'Brand + website', timeline: '4–6 weeks', message: 'Need a full rebrand and marketing site before Q2 launch.', tags: ['inbound'], created: today(), followUp: today(), notes: '' },
+        { id: 'ld_demo2', name: 'Chris Patel', email: 'chris@orbit.example', phone: '', company: 'Orbit Labs', title: 'CEO', status: 'contacted', source: 'Referral', temp: 'warm', score: 62, budget: 8000, projectType: 'Product design', timeline: 'ASAP', message: 'Intro from Alex — looking for product UI for mobile app.', tags: ['referral'], created: today(), followUp: '', notes: 'Sent intro deck' },
+        { id: 'ld_demo3', name: 'Riley Quinn', email: 'riley@studio.example', phone: '', company: '', title: 'Independent', status: 'nurture', source: 'Instagram', temp: 'cold', score: 35, budget: 2500, projectType: 'Logo', timeline: 'Flexible', message: 'Saw your work on IG. Logo refresh for my studio.', tags: [], created: today(), followUp: '', notes: '' },
+        { id: 'ld_demo4', name: 'Taylor Kim', email: 'taylor@northpeak.example', phone: '555-0199', company: 'North Peak', title: 'Ops', status: 'qualified', source: 'LinkedIn', temp: 'hot', score: 85, budget: 18000, projectType: 'Website redesign', timeline: '8 weeks', message: 'RFP-style: redesign corporate site + CMS training for team of 4.', tags: ['priority'], created: today(), followUp: today(), notes: 'Budget confirmed verbally' }
+      ];
+    }
     return r;
   })();
 
-  let crmUI = { tab: 'dashboard', q: '', form: null, selected: null, selType: null, filterStage: '', filterTag: '', settings: false };
+  let crmUI = { tab: 'dashboard', q: '', form: null, selected: null, selType: null, filterStage: '', filterTag: '', settings: false, leadView: 'board' };
 
   function crmSave() {
     localStorage.setItem(CRM_KEY, JSON.stringify({
       companies: crm.companies, contacts: crm.contacts, deals: crm.deals, activities: crm.activities,
       tags: crm.tags, emailTemplates: crm.emailTemplates, automations: crm.automations, customFields: crm.customFields || [], segments: crm.segments || [],
-      clients: crm.clients, projects: crm.projects || [], hook: crm.hook, home: crm.home, cur: crm.cur, services: crm.services,
+      clients: crm.clients, projects: crm.projects || [], leads: crm.leads || [], hook: crm.hook, home: crm.home, cur: crm.cur, services: crm.services,
       biz: crm.biz, jur: PROV, jurV: 2
     }));
   }
@@ -3121,7 +3158,7 @@ body.focus .view { padding-top: 64px; }
   function crmView() {
     const root = document.getElementById('crm-root'); if (!root) return;
     const tabs = [
-      ['dashboard', 'Dashboard'], ['pipeline', 'Pipeline'], ['deals', 'Deals'], ['projects', 'Projects'],
+      ['dashboard', 'Dashboard'], ['leads', 'Leads'], ['pipeline', 'Pipeline'], ['deals', 'Deals'], ['projects', 'Projects'],
       ['invoices', 'Invoices'], ['contacts', 'Contacts'], ['companies', 'Companies'],
       ['services', 'Services'], ['timeline', 'Timeline'], ['reports', 'Reports'], ['settings', 'Settings']
     ];
@@ -3130,13 +3167,14 @@ body.focus .view { padding-top: 64px; }
     ).join('') + '</div>';
 
     // Entity create/edit form (deal, contact, company, activity)
-    if (crmUI.form && ['deal','contact','company','activity','project'].includes(crmUI.form.kind)) {
+    if (crmUI.form && ['deal','contact','company','activity','project','lead'].includes(crmUI.form.kind)) {
       h += renderEntityForm();
       root.innerHTML = h;
       return;
     }
 
     if (crmUI.tab === 'dashboard') h += renderClientDashboard();
+    else if (crmUI.tab === 'leads') h += renderLeads();
     else if (crmUI.tab === 'pipeline') h += renderPipeline();
     else if (crmUI.tab === 'deals') h += renderDealsList();
     else if (crmUI.tab === 'projects') h += renderProjects();
@@ -3176,12 +3214,16 @@ body.focus .view { padding-top: 64px; }
     h += '<div class="crm-bar" style="margin-bottom:12px">';
     h += '<div><strong style="font-size:15px">Client dashboard</strong><div class="crm-note" style="margin:2px 0 0">Everything a studio needs — pipeline, projects, invoices, follow-ups. Stays on this device.</div></div>';
     h += '<span class="sp"></span>';
-    h += '<button class="btn btn-primary" data-act="add-deal">+ Deal</button>';
-    h += '<button class="btn" data-act="add-project">+ Project</button>';
-    h += '<button class="btn" data-act="add-contact">+ Contact</button>';
+    h += '<button type="button" class="btn btn-primary" data-act="add-lead">+ Lead</button>';
+    h += '<button type="button" class="btn btn-primary" data-act="add-deal">+ Deal</button>';
+    h += '<button type="button" class="btn" data-act="add-project">+ Project</button>';
+    h += '<button type="button" class="btn" data-act="add-contact">+ Contact</button>';
     h += '</div>';
 
     h += '<div class="crm-kpi">';
+    const openLeadsDash = (crm.leads || []).filter(l => l.status !== 'converted' && l.status !== 'lost');
+    const hotLeadsDash = openLeadsDash.filter(l => l.temp === 'hot').length;
+    h += '<div class="k"><div class="l">Open leads</div><div class="v">' + openLeadsDash.length + (hotLeadsDash ? ' <span style="font-size:12px;color:var(--warn)">· ' + hotLeadsDash + ' hot</span>' : '') + '</div></div>';
     h += '<div class="k"><div class="l">Open pipeline</div><div class="v">' + money(openVal) + '</div></div>';
     h += '<div class="k"><div class="l">Weighted forecast</div><div class="v">' + money(forecast) + '</div></div>';
     h += '<div class="k"><div class="l">Won revenue</div><div class="v">' + money(wonVal) + '</div></div>';
@@ -3280,6 +3322,180 @@ body.focus .view { padding-top: 64px; }
     h += '</div>';
 
     h += '<div class="crm-note" style="margin-top:12px">Tabs: <strong>Pipeline</strong> kanban · <strong>Projects</strong> deliverables · <strong>Invoices</strong> payment · <strong>Services</strong> packages · <strong>Reports</strong> analytics. Backup anytime in Settings.</div>';
+    return h;
+  }
+
+
+  function scoreLead(L) {
+    let s = 0;
+    if (L.email) s += 15;
+    if (L.phone) s += 10;
+    if (L.company) s += 10;
+    if (L.budget && +L.budget >= 10000) s += 25;
+    else if (L.budget && +L.budget >= 5000) s += 15;
+    else if (L.budget && +L.budget > 0) s += 8;
+    if (L.message && L.message.length > 40) s += 10;
+    if (L.projectType) s += 8;
+    if (L.timeline) s += 5;
+    if (L.source === 'Referral') s += 12;
+    if (L.source === 'Website') s += 8;
+    if (L.temp === 'hot') s += 15;
+    else if (L.temp === 'warm') s += 8;
+    if ((L.tags || []).includes('priority')) s += 10;
+    const acts = (crm.activities || []).filter(a => a.relatedType === 'lead' && a.relatedId === L.id);
+    s += Math.min(15, acts.length * 5);
+    return Math.min(100, s);
+  }
+
+  function renderLeads() {
+    if (!Array.isArray(crm.leads)) crm.leads = [];
+    const ql = (crmUI.q || '').toLowerCase();
+    const filter = crmUI.filterStage || '';
+    let list = crm.leads.slice();
+    if (filter) list = list.filter(l => l.status === filter);
+    if (ql) list = list.filter(l => (l.name + ' ' + (l.email||'') + ' ' + (l.company||'') + ' ' + (l.projectType||'') + ' ' + (l.message||'')).toLowerCase().includes(ql));
+
+    let h = '';
+    h += '<div class="inquiry-banner">';
+    h += '<div style="flex:1;min-width:200px"><strong>Lead capture</strong><p>Log website inquiries, referrals, and DMs. Convert to a contact + deal when ready.</p></div>';
+    h += '<button type="button" class="btn btn-primary" data-act="add-lead">+ New lead</button>';
+    h += '<button type="button" class="btn" data-act="inquiry-form">Inquiry form</button>';
+    h += '</div>';
+
+    const openLeads = crm.leads.filter(l => l.status !== 'converted' && l.status !== 'lost');
+    const hot = openLeads.filter(l => l.temp === 'hot').length;
+    const due = openLeads.filter(l => l.followUp && l.followUp <= today()).length;
+    const converted = crm.leads.filter(l => l.status === 'converted').length;
+    const convRate = crm.leads.length ? Math.round(converted / crm.leads.length * 100) : 0;
+    h += '<div class="crm-kpi">';
+    h += '<div class="k"><div class="l">Open leads</div><div class="v">' + openLeads.length + '</div></div>';
+    h += '<div class="k"><div class="l">Hot</div><div class="v">' + hot + '</div></div>';
+    h += '<div class="k"><div class="l">Follow-ups due</div><div class="v">' + due + '</div></div>';
+    h += '<div class="k"><div class="l">Conversion rate</div><div class="v">' + convRate + '%</div></div>';
+    h += '</div>';
+
+    if (crmUI.selected && crmUI.selType === 'lead') {
+      const L = crm.leads.find(x => x.id === crmUI.selected);
+      if (L) { h += renderLeadDetail(L); return h; }
+    }
+
+    h += '<div class="crm-bar">';
+    h += '<div class="crm-filters">';
+    h += '<select id="crm-lead-filter"><option value="">All statuses</option>' + LEAD_STATUSES.map(([k,l]) => '<option value="'+k+'"'+(filter===k?' selected':'')+'>'+l+'</option>').join('') + '</select>';
+    h += '<input type="search" id="crm-q" placeholder="Search leads…" value="' + esc(crmUI.q) + '" style="font:inherit;padding:7px 10px;border:1px solid var(--line-2);border-radius:10px;min-width:160px">';
+    h += '</div>';
+    h += '<span class="sp"></span>';
+    h += '<button type="button" class="btn" data-act="leads-view-board"'+(crmUI.leadView!=='list'?' style="background:var(--accent-soft);color:var(--accent)"':'')+'>Board</button>';
+    h += '<button type="button" class="btn" data-act="leads-view-list"'+(crmUI.leadView==='list'?' style="background:var(--accent-soft);color:var(--accent)"':'')+'>List</button>';
+    h += '</div>';
+
+    if (crmUI.leadView === 'list') {
+      if (!list.length) {
+        h += '<div class="crm-empty"><strong>No leads yet</strong>Click <b>+ New lead</b> or use Inquiry form.</div>';
+        return h;
+      }
+      h += '<div class="crm-panel" style="padding:0;overflow:hidden"><table class="crm-tbl"><thead><tr><th>Name</th><th>Company</th><th>Project</th><th>Source</th><th>Temp</th><th>Score</th><th>Status</th><th>Budget</th></tr></thead><tbody>';
+      list.sort((a,b) => (b.score||0)-(a.score||0)).forEach(L => {
+        const st = LEAD_STATUSES.find(s => s[0]===L.status);
+        h += '<tr style="cursor:pointer" data-act="open-lead" data-id="'+L.id+'">';
+        h += '<td style="text-align:left"><b>'+esc(L.name)+'</b><div class="tx">'+esc(L.email||'')+'</div></td>';
+        h += '<td style="text-align:left">'+esc(L.company||'—')+'</td>';
+        h += '<td style="text-align:left">'+esc(L.projectType||'—')+'</td>';
+        h += '<td style="text-align:left"><span class="lead-src">'+esc(L.source||'')+'</span></td>';
+        h += '<td style="text-align:left"><span class="lead-temp '+(L.temp||'cold')+'"></span> '+(L.temp||'')+'</td>';
+        h += '<td><span class="lead-score">'+(L.score!=null?L.score:scoreLead(L))+'</span></td>';
+        h += '<td style="text-align:left">'+(st?st[1]:L.status)+'</td>';
+        h += '<td>'+(L.budget?('$'+Number(L.budget).toLocaleString()):'—')+'</td>';
+        h += '</tr>';
+      });
+      h += '</tbody></table></div>';
+      return h;
+    }
+
+    h += '<div class="lead-board">';
+    LEAD_STATUSES.forEach(([k, label]) => {
+      const col = list.filter(l => l.status === k).sort((a,b) => (b.score||0)-(a.score||0));
+      if ((k === 'converted' || k === 'lost') && !filter && !col.length) return;
+      if ((k === 'converted' || k === 'lost') && filter && filter !== k) return;
+      h += '<div class="lead-col" data-status="'+k+'">';
+      h += '<h4>'+label+' <span class="cnt">'+col.length+'</span></h4>';
+      if (!col.length) h += '<div class="crm-empty" style="padding:16px 8px;font-size:12px">Empty</div>';
+      col.forEach(L => {
+        const sc = L.score != null ? L.score : scoreLead(L);
+        h += '<div class="lead-card" data-act="open-lead" data-id="'+L.id+'">';
+        h += '<div class="lt"><span class="lead-temp '+(L.temp||'cold')+'" title="'+(L.temp||'')+'"></span> '+esc(L.name)+'</div>';
+        if (L.company || L.projectType) h += '<div class="lm">'+esc([L.company, L.projectType].filter(Boolean).join(' · '))+'</div>';
+        h += '<div class="lx">';
+        if (L.source) h += '<span class="lead-src">'+esc(L.source)+'</span>';
+        h += '<span class="lead-score">'+sc+'</span>';
+        if (L.budget) h += '<span>$'+Number(L.budget).toLocaleString()+'</span>';
+        if (L.followUp && L.followUp <= today()) h += '<span style="color:var(--warn);font-weight:600">Follow-up</span>';
+        h += '</div></div>';
+      });
+      h += '</div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function renderLeadDetail(L) {
+    const sc = L.score != null ? L.score : scoreLead(L);
+    const acts = (crm.activities || []).filter(a => a.relatedType === 'lead' && a.relatedId === L.id)
+      .sort((a,b) => (b.date||b.created||'').localeCompare(a.date||a.created||''));
+    let h = '';
+    h += '<div class="crm-bar"><button type="button" class="btn" data-act="back-list">← Leads</button><span class="sp"></span>';
+    h += '<button type="button" class="btn" data-act="edit-lead" data-id="'+L.id+'">Edit</button>';
+    if (L.status !== 'converted') h += '<button type="button" class="btn btn-primary" data-act="convert-lead" data-id="'+L.id+'">Convert to client</button>';
+    h += '<button type="button" class="btn btn-danger" data-act="del-lead" data-id="'+L.id+'">Delete</button></div>';
+
+    h += '<div class="crm-split">';
+    h += '<div class="crm-detail">';
+    h += '<h3>'+esc(L.name)+' <span class="lead-temp '+(L.temp||'cold')+'"></span></h3>';
+    h += '<div class="crm-meta">';
+    h += '<span class="lead-score">Score '+sc+'</span>';
+    const st = LEAD_STATUSES.find(s => s[0]===L.status);
+    h += '<span>'+(st?st[1]:L.status)+'</span>';
+    if (L.source) h += '<span class="lead-src">'+esc(L.source)+'</span>';
+    if (L.temp) h += '<span>'+esc(L.temp)+'</span>';
+    if (L.budget) h += '<span>Budget $'+Number(L.budget).toLocaleString()+'</span>';
+    (L.tags||[]).forEach(t => { h += '<span class="crm-tag">'+esc(t)+'</span>'; });
+    h += '</div>';
+    h += '<div class="crm-meta">';
+    if (L.email) h += '<span>'+esc(L.email)+'</span>';
+    if (L.phone) h += '<span>'+esc(L.phone)+'</span>';
+    if (L.company) h += '<span>'+esc(L.company)+'</span>';
+    if (L.title) h += '<span>'+esc(L.title)+'</span>';
+    h += '</div>';
+    if (L.projectType) h += '<p class="crm-note"><b>Project:</b> '+esc(L.projectType)+'</p>';
+    if (L.timeline) h += '<p class="crm-note"><b>Timeline:</b> '+esc(L.timeline)+'</p>';
+    if (L.message) h += '<p class="crm-note" style="white-space:pre-wrap"><b>Inquiry:</b><br>'+esc(L.message)+'</p>';
+    if (L.notes) h += '<p class="crm-note">'+esc(L.notes)+'</p>';
+    if (L.followUp) h += '<p class="crm-note"><b>Follow-up:</b> '+esc(L.followUp)+(L.followUp<=today()?' · due':'')+'</p>';
+    if (L.convertedDealId) h += '<p class="crm-note"><button type="button" class="btn" data-act="open-deal" data-id="'+L.convertedDealId+'" style="padding:4px 8px;font-size:12px">Open deal</button></p>';
+    if (L.convertedContactId) h += '<p class="crm-note"><button type="button" class="btn" data-act="open-contact" data-id="'+L.convertedContactId+'" style="padding:4px 8px;font-size:12px">Open contact</button></p>';
+
+    h += '<div class="crm-acts" style="margin-top:14px">';
+    LEAD_STATUSES.forEach(([k,l]) => {
+      h += '<button type="button" class="btn'+(L.status===k?' btn-primary':'')+'" data-act="set-lead-status" data-id="'+L.id+'" data-to="'+k+'">'+l+'</button>';
+    });
+    h += '</div>';
+    h += '<div class="crm-acts" style="margin-top:8px">';
+    h += '<button type="button" class="btn" data-act="email-lead" data-id="'+L.id+'">Email</button>';
+    h += '<button type="button" class="btn" data-act="lead-followup" data-id="'+L.id+'">Set follow-up</button>';
+    h += '<button type="button" class="btn" data-act="lead-task" data-id="'+L.id+'">+ Task</button>';
+    h += '<button type="button" class="btn" data-act="add-activity" data-rtype="lead" data-rid="'+L.id+'">+ Activity</button>';
+    h += '</div></div>';
+
+    h += '<div class="crm-detail"><h3 style="font-size:14px;margin-bottom:10px">Activity</h3>';
+    if (!acts.length) h += '<div class="crm-empty" style="padding:20px">No activity yet</div>';
+    else {
+      h += '<div class="crm-tl">';
+      acts.forEach(a => {
+        h += '<div class="crm-act"><div class="ah"><span class="at">'+esc(a.type)+'</span><span>'+esc(a.date||'')+'</span></div>'+esc(a.title)+(a.body?'<div class="tx" style="margin-top:4px">'+esc(a.body)+'</div>':'')+'</div>';
+      });
+      h += '</div>';
+    }
+    h += '</div></div>';
     return h;
   }
 
@@ -3909,8 +4125,24 @@ body.focus .view { padding-top: 64px; }
       h += '<label>Type<select id="f-type">' + ACT_TYPES.map(([k,l]) => '<option value="' + k + '"' + (f.type === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
       h += '<label class="wide">Title / summary<input id="f-title" value="' + esc(f.title || '') + '"></label>';
       h += '<label class="wide">Details<textarea id="f-body" rows="3">' + esc(f.body || '') + '</textarea></label>';
+    } else if (f.kind === 'lead') {
+      h += '<label>Name<input id="f-name" value="' + esc(f.name || '') + '"></label>';
+      h += '<label>Email<input id="f-email" type="email" value="' + esc(f.email || '') + '"></label>';
+      h += '<label>Phone<input id="f-phone" value="' + esc(f.phone || '') + '"></label>';
+      h += '<label>Company<input id="f-company-name" value="' + esc(f.company || '') + '"></label>';
+      h += '<label>Title / role<input id="f-title" value="' + esc(f.title || '') + '"></label>';
+      h += '<label>Status<select id="f-status">' + LEAD_STATUSES.map(([k,l]) => '<option value="' + k + '"' + ((f.status||'new') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+      h += '<label>Source<select id="f-source"><option value="">—</option>' + LEAD_SOURCES.map(s => '<option value="' + s + '"' + (f.source === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></label>';
+      h += '<label>Temperature<select id="f-temp">' + LEAD_TEMPS.map(([k,l]) => '<option value="' + k + '"' + ((f.temp||'warm') === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label>';
+      h += '<label>Budget ($)<input id="f-budget" type="number" min="0" step="100" value="' + esc(f.budget != null ? f.budget : '') + '"></label>';
+      h += '<label>Project type<input id="f-project" value="' + esc(f.projectType || '') + '" placeholder="Website, brand, retainers…"></label>';
+      h += '<label>Timeline<input id="f-timeline" value="' + esc(f.timeline || '') + '" placeholder="ASAP, 4–6 weeks…"></label>';
+      h += '<label>Follow-up<input id="f-follow" type="date" value="' + esc(f.followUp || '') + '"></label>';
+      h += '<label>Tags (comma)<input id="f-tags" value="' + esc((f.tags || []).join(', ')) + '"></label>';
+      h += '<label class="wide">Inquiry / message<textarea id="f-message" rows="3" placeholder="What they asked for…">' + esc(f.message || '') + '</textarea></label>';
+      h += '<label class="wide">Internal notes<textarea id="f-notes" rows="2">' + esc(f.notes || '') + '</textarea></label>';
     }
-    h += '</div><div class="crm-sticky-actions"><button class="btn btn-primary" data-act="save-entity">Save</button><button class="btn" data-act="cancel-form">Cancel</button></div></div>';
+    h += '</div><div class="crm-sticky-actions"><button type="button" class="btn btn-primary" data-act="save-entity">Save</button><button type="button" class="btn" data-act="cancel-form">Cancel</button></div></div>';
     return h;
   }
 
@@ -3923,14 +4155,14 @@ body.focus .view { padding-top: 64px; }
       if (e.target.id === 'crm-q') { crmUI.q = e.target.value; crmView(); }
     });
     root.addEventListener('change', e => {
-      if (e.target.id === 'crm-filter-stage') { crmUI.filterStage = e.target.value; crmView(); }
+      if (e.target.id === 'crm-filter-stage' || e.target.id === 'crm-lead-filter') { crmUI.filterStage = e.target.value; crmView(); }
       if (e.target.id === 'crm-file' && e.target.files[0]) {
         const rd = new FileReader();
         rd.onload = () => {
           try {
             const j = JSON.parse(rd.result);
             if (!confirm('Replace CRM data with this backup?')) return;
-            ['companies','contacts','deals','activities','tags','emailTemplates','automations','customFields','segments','clients','services','projects'].forEach(k => { if (j[k]) crm[k] = j[k]; });
+            ['companies','contacts','deals','activities','tags','emailTemplates','automations','customFields','segments','clients','services','projects','leads'].forEach(k => { if (j[k]) crm[k] = j[k]; });
             if (j.hook != null) crm.hook = j.hook;
             if (j.home) crm.home = j.home;
             if (j.cur) crm.cur = j.cur;
@@ -4175,6 +4407,39 @@ body.focus .view { padding-top: 64px; }
             crmUI.selected = p.id; crmUI.selType = 'project'; crmUI.tab = 'projects';
           }
           toast('Project saved');
+        } else if (f.kind === 'lead') {
+          const name = val('f-name').trim(); if (!name) { toast('Name required'); return; }
+          const payload = {
+            name,
+            email: val('f-email').trim(),
+            phone: val('f-phone').trim(),
+            company: val('f-company-name').trim(),
+            title: val('f-title').trim(),
+            status: val('f-status') || 'new',
+            source: val('f-source'),
+            temp: val('f-temp') || 'warm',
+            budget: parseFloat(val('f-budget')) || 0,
+            projectType: val('f-project').trim(),
+            timeline: val('f-timeline').trim(),
+            followUp: val('f-follow'),
+            tags: val('f-tags').split(',').map(s => s.trim()).filter(Boolean),
+            message: val('f-message'),
+            notes: val('f-notes')
+          };
+          if (!Array.isArray(crm.leads)) crm.leads = [];
+          if (f.id) {
+            const L = crm.leads.find(x => x.id === f.id);
+            if (L) { Object.assign(L, payload); L.score = scoreLead(L); crmLog('lead', L.id, 'note', 'Lead updated'); }
+            crmUI.selected = f.id; crmUI.selType = 'lead'; crmUI.tab = 'leads';
+          } else {
+            const L = Object.assign({ id: uid(), created: today(), score: 0 }, payload);
+            L.score = scoreLead(L);
+            crm.leads.unshift(L);
+            crmLog('lead', L.id, 'note', 'Lead created');
+            crmPing('lead_created', { name: L.name, email: L.email, source: L.source, project: L.projectType });
+            crmUI.selected = L.id; crmUI.selType = 'lead'; crmUI.tab = 'leads';
+          }
+          toast('Lead saved');
         }
         crmUI.form = null; crmSave(); crmView();
       } else if (a === 'back-list') {
@@ -4333,8 +4598,118 @@ body.focus .view { padding-top: 64px; }
         crmView();
       } else if (a === 'cancel-form') {
         crmUI.form = null; crmView();
+
+      } else if (a === 'add-lead') {
+        crmUI.tab = 'leads';
+        crmUI.form = { kind: 'lead', heading: 'New lead', id: null, name: '', email: '', phone: '', company: '', title: '', status: 'new', source: 'Website', temp: 'warm', budget: '', projectType: '', timeline: '', followUp: '', tags: [], message: '', notes: '' };
+        crmUI.selected = null; crmUI.selType = null;
+        crmView();
+      } else if (a === 'edit-lead') {
+        const L = (crm.leads || []).find(x => x.id === id); if (!L) return;
+        crmUI.form = { kind: 'lead', heading: 'Edit lead', id: L.id, name: L.name, email: L.email || '', phone: L.phone || '', company: L.company || '', title: L.title || '', status: L.status || 'new', source: L.source || '', temp: L.temp || 'warm', budget: L.budget || '', projectType: L.projectType || '', timeline: L.timeline || '', followUp: L.followUp || '', tags: L.tags || [], message: L.message || '', notes: L.notes || '' };
+        crmView();
+      } else if (a === 'open-lead') {
+        crmUI.tab = 'leads'; crmUI.selected = id; crmUI.selType = 'lead'; crmUI.form = null; crmView();
+      } else if (a === 'del-lead') {
+        if (!confirm('Delete this lead?')) return;
+        crm.leads = (crm.leads || []).filter(x => x.id !== id); crmSave(); crmUI.selected = null; crmView(); toast('Lead deleted');
+      } else if (a === 'set-lead-status') {
+        const L = (crm.leads || []).find(x => x.id === id); if (!L) return;
+        const prev = L.status; L.status = b.dataset.to;
+        L.score = scoreLead(L);
+        crmLog('lead', L.id, 'note', 'Status: ' + prev + ' → ' + L.status);
+        crmPing('lead_status', { name: L.name, status: L.status });
+        crmSave(); crmView(); toast('Status updated');
+      } else if (a === 'convert-lead') {
+        const L = (crm.leads || []).find(x => x.id === id); if (!L) return;
+        if (L.status === 'converted' && L.convertedDealId) { toast('Already converted'); return; }
+        let companyId = '';
+        if (L.company) {
+          let co = crm.companies.find(c => (c.name || '').toLowerCase() === L.company.toLowerCase());
+          if (!co) {
+            co = { id: uid(), name: L.company, website: '', phone: L.phone || '', province: crm.home, tags: [], notes: '', created: today() };
+            crm.companies.push(co);
+          }
+          companyId = co.id;
+        }
+        let contact = crm.contacts.find(c => L.email && c.email && c.email.toLowerCase() === L.email.toLowerCase());
+        if (!contact) {
+          contact = { id: uid(), name: L.name, email: L.email || '', phone: L.phone || '', title: L.title || '', companyId, tags: (L.tags || []).slice(), notes: L.message || L.notes || '', created: today(), score: L.score || scoreLead(L) };
+          crm.contacts.push(contact);
+        } else {
+          if (!contact.companyId && companyId) contact.companyId = companyId;
+          if (!contact.phone && L.phone) contact.phone = L.phone;
+        }
+        const valueCents = Math.round((+L.budget || 0) * 100);
+        const deal = {
+          id: uid(),
+          title: (L.projectType || 'Project') + ' — ' + L.name,
+          companyId, contactIds: [contact.id], stage: 'qualified', value: valueCents,
+          probability: L.temp === 'hot' ? 55 : (L.temp === 'warm' ? 35 : 20),
+          expectedClose: '', followUp: L.followUp || '', source: L.source || 'Lead',
+          tags: (L.tags || []).slice(), owner: '', notes: [L.message, L.notes].filter(Boolean).join('\n\n'),
+          created: today(), invoiceNo: '', paidAt: '', deposit: 50, pst: false, exempt: false, incl: false,
+          service: L.projectType || '', hours: 0, rate: 0, deliverables: '', assetLinks: '',
+          lines: valueCents ? [{ desc: L.projectType || L.name, amount: valueCents / 100 }] : [],
+          province: crm.home, paymentStatus: 'none', depositPaid: false
+        };
+        crm.deals.push(deal);
+        L.status = 'converted'; L.convertedDealId = deal.id; L.convertedContactId = contact.id; L.score = scoreLead(L);
+        crmLog('lead', L.id, 'note', 'Converted → deal ' + deal.title);
+        crmLog('deal', deal.id, 'note', 'Created from lead ' + L.name);
+        crmLog('contact', contact.id, 'note', 'Created/linked from lead');
+        runAutomations('deal_created', deal);
+        crmPing('lead_converted', { name: L.name, email: L.email, deal: deal.title, value: valueCents / 100 });
+        crmSave();
+        crmUI.tab = 'deals'; crmUI.selected = deal.id; crmUI.selType = 'deal'; crmUI.form = null;
+        crmView(); toast('Converted to contact + deal');
+      } else if (a === 'email-lead') {
+        const L = (crm.leads || []).find(x => x.id === id); if (!L || !L.email) { toast('No email on lead'); return; }
+        let tpl = (crm.emailTemplates || [])[0];
+        const filled = tpl ? applyTemplate(tpl, { name: L.name, email: L.email }) : { subject: 'Following up', body: 'Hi ' + L.name + ',\n\n' };
+        location.href = 'mailto:' + encodeURIComponent(L.email) + '?subject=' + encodeURIComponent(filled.subject || '') + '&body=' + encodeURIComponent(filled.body || '');
+        crmLog('lead', L.id, 'email', 'Email opened: ' + (filled.subject || 'compose'));
+        if (L.status === 'new') L.status = 'contacted';
+        crmSave(); crmView();
+      } else if (a === 'lead-followup') {
+        const L = (crm.leads || []).find(x => x.id === id); if (!L) return;
+        const next = prompt('Follow-up date (YYYY-MM-DD)', L.followUp || today());
+        if (next === null) return;
+        L.followUp = next;
+        const title = 'Follow up lead: ' + L.name;
+        data.tasks.unshift({ id: uid(), title, category: 'work', done: false, priority: true, created: Date.now(), due: next || null, crmLeadId: L.id });
+        save(); crmLog('lead', L.id, 'task', title); crmSave(); crmView(); toast('Follow-up set + task created');
+      } else if (a === 'lead-task') {
+        const L = (crm.leads || []).find(x => x.id === id); if (!L) return;
+        const title = prompt('Task title', 'Follow up: ' + L.name); if (!title) return;
+        const due = prompt('Due date (YYYY-MM-DD)', L.followUp || '') || null;
+        data.tasks.unshift({ id: uid(), title, category: 'work', done: false, priority: false, created: Date.now(), due, crmLeadId: L.id });
+        save(); crmLog('lead', L.id, 'task', title); crmSave(); toast('Task added');
+      } else if (a === 'leads-view-board') {
+        crmUI.leadView = 'board'; crmView();
+      } else if (a === 'leads-view-list') {
+        crmUI.leadView = 'list'; crmView();
+      } else if (a === 'inquiry-form') {
+        const name = prompt('Inquiry — Name'); if (!name) return;
+        const email = prompt('Email', '') || '';
+        const company = prompt('Company', '') || '';
+        const projectType = prompt('Project type (e.g. Website redesign)', '') || '';
+        const budget = parseFloat(prompt('Budget (number)', '5000') || '0') || 0;
+        const message = prompt('Message / details', '') || '';
+        const L = {
+          id: uid(), name: name.trim(), email, phone: '', company, title: '', status: 'new',
+          source: 'Website', temp: budget >= 10000 ? 'hot' : (budget >= 4000 ? 'warm' : 'cold'),
+          budget, projectType, timeline: '', message, notes: '', tags: ['inquiry'], created: today(), followUp: today(), score: 0
+        };
+        L.score = scoreLead(L);
+        if (!Array.isArray(crm.leads)) crm.leads = [];
+        crm.leads.unshift(L);
+        crmLog('lead', L.id, 'note', 'Inquiry form submitted');
+        crmPing('lead_inquiry', { name: L.name, email: L.email, budget: L.budget, project: L.projectType });
+        crmSave(); crmUI.tab = 'leads'; crmUI.selected = L.id; crmUI.selType = 'lead'; crmView();
+        toast('Inquiry captured as lead');
       } else if (a === 'backup') {
-        const blob = new Blob([JSON.stringify({ companies: crm.companies, contacts: crm.contacts, deals: crm.deals, activities: crm.activities, tags: crm.tags, emailTemplates: crm.emailTemplates, automations: crm.automations, customFields: crm.customFields || [], segments: crm.segments || [], clients: crm.clients, projects: crm.projects || [], hook: crm.hook, home: crm.home, cur: crm.cur, services: crm.services, biz: crm.biz, jur: PROV }, null, 1)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify({ companies: crm.companies, contacts: crm.contacts, deals: crm.deals, activities: crm.activities, tags: crm.tags, emailTemplates: crm.emailTemplates, automations: crm.automations, customFields: crm.customFields || [], segments: crm.segments || [], clients: crm.clients, projects: crm.projects || [], leads: crm.leads || [], hook: crm.hook, home: crm.home, cur: crm.cur, services: crm.services, biz: crm.biz, jur: PROV }, null, 1)], { type: 'application/json' });
         const ael = document.createElement('a'); ael.href = URL.createObjectURL(blob); ael.download = 'flowplanner-crm-' + today() + '.json'; ael.click();
       } else if (a === 'restore') {
         document.getElementById('crm-file').click();
@@ -4403,7 +4778,7 @@ body.focus .view { padding-top: 64px; }
     } else if (v === 'tasks') el.textContent = 'Capture and finish';
     else if (v === 'notes') el.textContent = 'Ideas without friction';
     else if (v === 'calendar') el.textContent = 'Month at a glance';
-    else if (v === 'crm') el.textContent = 'Client dashboard · pipeline · deals · contacts';
+    else if (v === 'crm') el.textContent = 'Leads · pipeline · deals · projects · invoices';
     else if (v === 'email') el.textContent = 'Offline inbox · send-later · mailto';
     else el.textContent = 'Consistency compounds';
   }
